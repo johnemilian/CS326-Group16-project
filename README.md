@@ -176,6 +176,12 @@ We decided that when a task was deleted, and subsequently its listing and delete
 
 \- Sam Wolke (Sprint 4)
 
+### Server-side sessions in MongoDB instead of tokens
+
+We decided to log users in with a session stored in MongoDB (express-session with connect-mongo), where the cookie only holds a signed session id and `attachUser` looks the user up in the database on every request. The alternative was a signed token such as a JWT that holds the user's id and role inside the cookie, which a lot of tutorials use and which would have saved the session lookup. Our version is better for this app because roles are changed on the server with `npm run set-role`, and since the role is read from the database each time, the change takes effect on the user's next request. Logging out also really ends the session, because `POST /logout` deletes it from the `sessions` collection, which matters on shared greenhouse tablets where the next person picks up the same device. With a token, the old role would stay inside the token until it expired, so a demoted user could keep editing other people's tasks, and logout could only clear the cookie on that one browser while a copied token kept working. Fixing that would have meant adding a token blocklist in the database anyway, plus expiry and refresh handling. Using connect-mongo cost us one extra dependency, and it reuses the Mongoose connection we already had.
+
+\- Ryan Trinh (Sprint 4)
+
 # System Diagram
 
 ![Group 16: Farm Task Tracker: system diagram](private/diagram.png)
