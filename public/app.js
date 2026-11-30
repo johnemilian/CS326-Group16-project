@@ -82,16 +82,26 @@ const makeInput = (name, value, label, type = "text") => {
   input.name = name;
   input.value = value;
   input.placeholder = label;
+  input.setAttribute("id", `edit${label}`);
   input.setAttribute("aria-label", label);
   return input;
 };
 
-const makeTextarea = (name, value) => {
+const makeTextarea = (name, value, label) => {
   const textarea = document.createElement("textarea");
   textarea.name = name;
   textarea.value = value;
+  textarea.setAttribute("id", `edit${label}`);
   textarea.setAttribute("aria-label", name);
   return textarea;
+};
+
+const makeLabel = (label) => {
+  const labelElement = document.createElement("label");
+  labelElement.textContent = label;
+  labelElement.setAttribute("class", "sr-only");
+  labelElement.setAttribute("for", `edit${label}`);
+  return labelElement;
 };
 
 const startEdit = (item) => {
@@ -105,10 +115,13 @@ const startEdit = (item) => {
   save.type = "submit";
   save.textContent = "Save";
   editForm.append(
+    makeLabel("Title"),
     makeInput("title", item.dataset.title, "Title"),
     save,
     makeButton("cancel-btn", "Cancel"),
-    makeTextarea("description", item.dataset.description),
+    makeLabel("Description"),
+    makeTextarea("description", item.dataset.description, "Description"),
+    ...detailFields.map(([field, label]) => makeLabel(label)),
     ...detailFields.map(([field, label]) =>
       makeInput(field, item.dataset[field], label, field === "deadline" ? "date" : "text"),
     ),

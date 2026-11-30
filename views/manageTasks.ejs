@@ -19,39 +19,39 @@
             hx-on::send-error="alert('Your task was not saved. Could not reach the server.')">
 
         <div class="flex flex-col flex-2">
-          <label for="title" class="text-sm font-medium mb-1">Title</label>
-          <input class="form-input" type="text" name="title" id="title" placeholder="Title">
+          <label for="createTitle" class="text-sm font-medium mb-1">Title</label>
+          <input class="form-input" type="text" name="title" id="createTitle">
         </div>
 
         <div class="flex flex-col flex-1">
-          <label for="deadline" class="text-sm font-medium mb-1">Deadline</label>
-          <input class="form-input" type="date" name="deadline" aria-label="Deadline">
+          <label for="createDeadline" class="text-sm font-medium mb-1">Deadline</label>
+          <input class="form-input" type="date" name="deadline" id="createDeadline" aria-label="Deadline">
         </div>
 
         <div class="flex flex-col basis-full">
           <%# 'resize' in following textarea element to allow resize along both axes to override default which is resize:vertical only %>
-          <label for="description" class="text-sm font-medium mb-1">Description</label>
-          <textarea class="form-input resize-y" name="description" placeholder="Description"></textarea>
+          <label for="createDescription" class="text-sm font-medium mb-1">Description</label>
+          <textarea class="form-input resize-y" name="description" id="createDescription" placeholder="Description"></textarea>
         </div>
 
         <div class="flex flex-col flex-1">
-          <label for="station" class="text-sm font-medium mb-1">Station</label>
-          <input class="form-input" type="text" name="station" placeholder="Station">
+          <label for="createStation" class="text-sm font-medium mb-1">Station</label>
+          <input class="form-input" type="text" name="station" id="createStation" placeholder="Station">
         </div>
 
         <div class="flex flex-col flex-1">
-          <label for="assigner" class="text-sm font-medium mb-1">Assigner</label>
-          <input class="form-input" type="text" name="assigner" placeholder="Assigner">
+          <label for="createAssigner" class="text-sm font-medium mb-1">Assigner</label>
+          <input class="form-input" type="text" id="createAssigner" name="assigner" placeholder="Assigner">
         </div>
 
         <div class="flex flex-col flex-1">
-          <label for="assignee" class="text-sm font-medium mb-1">Assignee</label>
-          <input class="form-input" type="text" name="assignee" placeholder="Assignee">
+          <label for="createAssignee" class="text-sm font-medium mb-1">Assignee</label>
+          <input class="form-input" type="text" id="createAssignee" name="assignee" placeholder="Assignee">
         </div>
 
         <div class="flex flex-col max-sm:basis-full sm:flex-1">
-          <label for="prerequisites" class="text-sm font-medium mb-1">Prerequisites</label>
-          <input class="form-input" type="text" name="prerequisites" placeholder="Prerequisites">
+          <label for="createPrerequisites" class="text-sm font-medium mb-1">Prerequisites</label>
+          <input class="form-input" type="text" id="createPrerequisites" name="prerequisites" placeholder="Prerequisites">
         </div>
 
         <button class="btn ml-auto bg-sky-700 text-sky-50 border-0" type="submit">Add task</button>
