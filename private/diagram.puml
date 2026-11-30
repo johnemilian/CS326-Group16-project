@@ -1,70 +1,88 @@
 @startuml
 !theme sketchy-outline
 :Manager: as U1
+:Farmer: as U2
+:Admin: as U3
 (mongoose)
 
 package "Browser" {
 
 package "http://localhost/tasks" as tasksPage {
   (/views/partials/[...]) as partials
-  (/views/tasks.ejs) as TV
-  (/public/app.js) as client
+  (/views/viewTasks.ejs\n/views/manageTasks.ejs\n/views/createUser.ejs\n/views/login.ejs) as TV
+  (/public/app.js\n/public/focus.js) as client
 }
 (/public/output.css) as CSS
 TV <-- CSS
 }
 
 package "Tests" {
-  (/~__tests__/taskService.test.js) as TST
+  (/~__tests__/tasksService.test.js\n/~__tests__/authService.test,js) as TST
 }
 
 package "Server" as ES {
 
 
-package "Routers" {
-(/routes/tasks.js) as TRou
+
+package "Routers" as R {
+package "attachUser.js\nrequireLogin.js" as Middleware {
+}
+(/routes/tasks.js\n/routes/auth.js\n/routes/health.js) as TRou
+Middleware - TRou
 }
 
 package "Controllers" {
-(/controllers/tasksController.js) as TC
+(/controllers/tasksController.js\n/controllers/authController.js) as TC
 }
 
-package "Services" {
-(/services/taskService.js) as TS
+package "Services" as S {
+(/services/tasksService.js ↤ role checks\n/services/authService.js) as TS
 }
 
 (result.js)
 
-package "Data" {
-(/repositories/taskRepository.js) as TRep
+package "Repositories" {
+(/repositories/tasksRepository.js\n/repositories/usersRepository.js) as TRep
 }
+
 }
+
+
+
 package "MongoDB" as DB {
+    (data)
 
 }
 package "Tailwind input CSS files" as src {
-
+}
+package "Session" as Sess {
+    (connect-mongo) as cm
+    (espress-session) as es
 }
 
-(Express)
+(Express library) as Express
 (TailwindCSS) as TW
 
 (jest.unstable_mockModule) as mock
 
 partials -up-> TV
+client -right-> TV
 src -left-> TW
 TW -up-> CSS
 partials --> TW
-client -[hidden]right-> TV
-TRou -left- tasksPage : GET/POST/PUT/DELETE
+tasksPage -right- Middleware : GET/POST/PUT/DELETE
 TST -down-> TS
 U1 -- tasksPage
+U2 -- tasksPage
+U3 -up- tasksPage
 Express -down- ES
-mongoose -up-> TRep
+mongoose -up- TRep : userModel.js
 Tests -[#gray]right- mock : tasksRepository mocked by
 TRou -down- TC
-TS -down- TC : tasksDto.js
+TS -down- TC : tasksDto.js\nuserDto.js
 TS -down- TRep
 TRep -[#gray]-- mock
-Data -down- DB
+ES -- Sess
+mongoose -down- DB
+cm - DB
 @enduml
