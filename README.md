@@ -182,6 +182,12 @@ We decided to save login sessions in MongoDB instead of using tokens. With sessi
 
 \- Ryan Trinh (Sprint 4)
 
+### Keeping GET /tasks anonymously viewable
+
+One design decision was allowing anonymous users to view task cards (whereas task changing actions require authentication). One alternative would have been to have required login for the viewTasks page. I am going to list a cost but a negative cost, as in, what the alternative would have gained us. The "negative cost" or benefit of the alternative would have been simplicity; now a non-logged-in user tries to press Completed and it silently returns a 401 without an alert to the user. But our shipped version is better because it allows for a more flexible display of information, allowing for farm workers to access the information they need even if they've forgotten their login info, and the managers can later decide whether to display all tasks cards or not without login. With people with disabilities as some of the users, having the least amount of barriers to access to app data is a good default.
+
+\- John (Sprint 4)
+
 # System Diagram
 
 ![Group 16: Farm Task Tracker: system diagram](private/diagram.png)
