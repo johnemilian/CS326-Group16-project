@@ -1,12 +1,11 @@
-## Sprint 3
+## Sprint 4
 
-Reviewed the Tailwind CSS layer setup for a custom legacy layer.
-Explained that legacy should be ordered below Tailwind’s theme, base, components, and utilities layers.
-Identified potential issues with @import placement and nested imports, then evaluated the updated configuration.
-Confirmed from output.css that legacy.css was being imported successfully inside @layer legacy.
-Compared tasks.ejs and index.html and identified the missing site-header class on index.html.
-Explained why Tailwind’s Preflight/base styles flattened some legacy styling after the stylesheet was placed in a lower-precedence layer.
-Pointed out examples of affected elements, including headings, lists, buttons, and inputs.
-Recommended using browser DevTools to identify which Tailwind declarations override legacy rules.
+Help with stuff, including:
 
-See [full transcript](./John_Emilian_Sprint_3_AI_Transcription.md).
+Debug Completed task toggle issue
+Identify that HTMX was inserting JSON because the controller returned JSON instead of an HTML partial.
+Diagnose why the client-side display still showed the old status and why .task-display was null while the edit form was open.
+Explain that task data-id can identify a replacement element without adding an HTML id.
+Critique design decision.
+
+See [full transcript](./Sprint4JohnAI).
