@@ -276,6 +276,30 @@ The only way to give someone the `manager` or `admin` role is the `set-role` scr
 
 The script uses `MONGODB_URI` from `.env`. The new role takes effect on the user's next request, without logging out, because the role is read from the database on every request rather than stored in the cookie.
 
+### Authorization
+
+The rule: **only the person who created a task, a manager, or an admin can edit or delete it.** Anyone else gets `403 Forbidden` and the task does not change.
+
+- Anyone can view the task lists at `/tasks` and `/tasks/manage`, even when logged out.
+- Adding, editing, deleting, or toggling a task needs a login (`requireLogin` in `routes/tasks.js`). Logged out, these return `401`.
+- The owner of a new task is the logged-in user from the session. It is never read from the form or the request body.
+- Toggling priority is only for managers and admins.
+- Any logged-in user can mark a task Completed.
+- The owner and role checks are in `services/tasksService.js`, and the test "ordinary non-owner is rejected with 403" in `__tests__/tasksService.test.js` checks the rule (`npm test`, no database needed).
+
+To test the rule with two accounts:
+
+1. Sign up as user A at `/signup`, go to `/tasks/manage`, and add a task.
+1. Log out, sign up as user B, and go to `/tasks/manage`. B sees no Edit or Delete buttons on A's task.
+1. Still as B, try to change A's task directly. In the browser console on `/tasks/manage`, run the line below with the id of A's task (Inspect the task card and copy its `data-id`). Expect `403`, and after a reload the task is unchanged. Do the same with `method: "DELETE"` and expect `403`.
+
+   ```js
+   fetch("/tasks/<A's task id>", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "changed by B" }) }).then((r) => console.log(r.status));
+   ```
+
+1. Make B an admin with `npm run set-role -- <B's username> admin`, then run the same `PUT` again. It now returns `200` and the title changes.
+1. Log out and run it again. Expect `401`.
+
 ### Accessibility Changes
 
 The accessibility audit found the following problems:
@@ -291,6 +315,9 @@ The accessibility audit found the following problems:
 - Edit form description has no accessible name
 - Priority state is only shown visually
 - Focus border around buttons is difficult to see
+- Only the Title field on the Manage Tasks form had a working label (Sprint 4 fixes)
+- Edit form fields had no real labels (Sprint 4 fixes)
+- Focus dropped to the top of the page after pressing Add task or the Completed button (Sprint 4 fixes)
 
 As a result, the following changes were made:
 
@@ -305,8 +332,17 @@ As a result, the following changes were made:
 - Add aria-label to description field in edit form
 - Add labels to the fields in the input form
 - Increase focus border size on buttons
+- Give every Manage Tasks input the `id` its label points at (Sprint 4 fixes)
+- Add a real `<label>` to every edit form field (Sprint 4 fixes)
+- Keep focus on the button after Add task and after the Completed button, using `public/focus.js` (Sprint 4 fixes)
 
 Accessibility fixes can be verified using an accessibility checker tool. Right click the window and choose `Inspect`, then click on the `Accessibility` tab, and finally select the issue to be checked in the 'Check for issues' dropdown.
+
+To check the Sprint 4 fixes:
+
+- Labels: on `/tasks/manage`, click the word "Station" (or any other label) above a field. The cursor should jump into that field. For the edit form, open Edit on a task, Inspect a field, and check that the Accessibility tab shows its name from the label.
+- Focus after Add task: fill in a title, Tab to Add task, and press Enter. After the task is added, the focus ring should still be on the Add task button.
+- Focus after Completed: logged in, on `/tasks`, Tab to a task's Completed button and press Enter. The focus ring should stay on that button.
 
 ###
 
