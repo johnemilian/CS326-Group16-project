@@ -171,6 +171,75 @@ const startEdit = (item) => {
   });
 };
 
+// After a card is deleted, focus lands on the Delete button of the closest
+// card above it, then below it. Cards the user may not delete are skipped. With
+// none left, focus goes to the first field of the Add task form.
+const focusTargetAfterDelete = (item) => {
+  for (const direction of ["previousElementSibling", "nextElementSibling"]) {
+    for (let other = item[direction]; other; other = other[direction]) {
+      const button = other.querySelector(".delete-btn:not([hidden])");
+      if (button) return button;
+    }
+  }
+  return document.querySelector('input[name="title"]');
+};
+
+// Swap the card's buttons for an inline "are you sure?" step. Nothing is sent
+// to the server until the person chooses Yes.
+const confirmDelete = (item) => {
+  const buttons = item.querySelectorAll(":scope > button");
+  const deleteButton = item.querySelector(".delete-btn");
+
+  const prompt = document.createElement("span");
+  prompt.className = "flex flex-wrap items-center justify-end gap-2";
+  prompt.setAttribute("role", "group");
+
+  const question = document.createElement("span");
+  question.id = `confirm-delete-${item.dataset.id}`;
+  question.textContent = `Delete "${item.dataset.title}"?`;
+  prompt.setAttribute("aria-labelledby", question.id);
+
+  const yes = makeButton("confirm-yes-btn btn border-2 border-rose-800 bg-rose-800 text-rose-50", "Yes, delete");
+  const no = makeButton("confirm-no-btn btn border-2 border-gray-600 text-gray-800", "No, keep");
+  // "No" goes last, where Delete was, so a double tap cannot delete the task.
+  prompt.append(question, yes, no);
+
+  buttons.forEach((button) => {
+    button.hidden = true;
+  });
+  item.append(prompt);
+  no.focus();
+
+  const cancel = () => {
+    prompt.remove();
+    buttons.forEach((button) => {
+      button.hidden = false;
+    });
+    deleteButton.focus();
+  };
+
+  no.addEventListener("click", cancel);
+  prompt.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !yes.disabled) cancel();
+  });
+
+  yes.addEventListener("click", async () => {
+    yes.disabled = true;
+    no.disabled = true;
+    try {
+      await fetchJSON(`/tasks/${item.dataset.id}`, { method: "DELETE" });
+      const target = focusTargetAfterDelete(item);
+      item.remove();
+      target.focus();
+    } catch (error) {
+      alert(`That task was not deleted. ${error.message}`);
+      yes.disabled = false;
+      no.disabled = false;
+      cancel();
+    }
+  });
+};
+
 list.addEventListener("click", async (event) => {
   if (event.target.matches(".edit-btn")) {
     startEdit(event.target.closest("li"));
@@ -211,28 +280,7 @@ list.addEventListener("click", async (event) => {
     return;
   }
 
-  if (!event.target.matches(".delete-btn")) return;
-
-  const button = event.target;
-  const item = button.closest("li");
-  const id = item.dataset.id;
-
-  const previousItem = item.previousElementSibling;
-  const nextItem = item.nextElementSibling;
-  if (previousItem) {
-    previousItem.querySelector(".delete-btn").focus();
-  } else if (nextItem) {
-    nextItem.querySelector(".delete-btn").focus();
-  } else {
-    document.querySelector('input[name="title"]').focus();
-  }
-
-  button.disabled = true;
-  try {
-    await fetchJSON(`/tasks/${id}`, { method: "DELETE" });
-    item.remove();
-  } catch (error) {
-    alert(`That task was not deleted. ${error.message}`);
-    button.disabled = false;
+   if (event.target.matches(".delete-btn")) {
+    confirmDelete(event.target.closest("li"));
   }
 });
