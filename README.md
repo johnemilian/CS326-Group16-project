@@ -134,7 +134,7 @@ _Note: Priority is not sent via JSON, it starts as false and is toggled in the d
 
 Existing tasks are **updated** at `PUT /tasks/:id`. A request to this endpoint is made after a user clicks the 'Save' button on the edit form in a specific task. It sends a JSON structured request to the endpoint matching the ID of the entry of the same form as the POST request, and the created task is immediately updated on their task list.
 
-Existing tasks are **deleted** at `DELETE /tasks/:id`. A request to this endpoint is made after a user clicks the 'Delete' button on a specific task. It sends a request to the endpoint matching the ID of the deleted entry., and the deleted task is immediately removed on their task list.
+Existing tasks are **deleted** at `DELETE /tasks/:id`. Clicking the 'Delete' button on a specific task first shows an inline confirmation on that card ("Yes, delete" / "No, keep"). A request to this endpoint is made only after the user chooses "Yes, delete". It sends a request to the endpoint matching the ID of the deleted entry., and the deleted task is immediately removed on their task list.
 
 Existing tasks have their priority toggled at `PATCH /tasks/:id/priority`. A request to this endpoint is made after a user clicks the 'Priority' button on a specific task. It sends a request to the endpoint matching the ID of the toggled entry, and the task is immediately toggled on their task list.
 
