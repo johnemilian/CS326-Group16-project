@@ -11,7 +11,7 @@ export const viewView = async (req, res) => {
 export const manageView = async (req, res) => {
   const tasks = await tasksService.listTasks(req.user);
   res.set("X-Total-Count", tasks.length);
-  res.status(200).render("manageTasks", { title: "Manage Tasks", tasks, username: req.user.username });
+  res.status(200).render("manageTasks", { title: "Manage Tasks", tasks, username: req.user?.username });
 };
 
 // htmx marks its requests with an HX-Request header. Those get an HTML
