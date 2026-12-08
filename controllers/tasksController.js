@@ -11,7 +11,7 @@ export const viewView = async (req, res) => {
 export const manageView = async (req, res) => {
   const tasks = await tasksService.listTasks(req.user);
   res.set("X-Total-Count", tasks.length);
-  res.status(200).render("manageTasks", { title: "Manage Tasks", tasks });
+  res.status(200).render("manageTasks", { title: "Manage Tasks", tasks, username: req.user.username });
 };
 
 // htmx marks its requests with an HX-Request header. Those get an HTML
@@ -29,7 +29,9 @@ export const create = async (req, res) => {
   }
   if (fromHtmx) {
     const mgr = ["admin", "manager"].includes(req.user.role);
-    res.status(201).render("partials/manageTask", { task: { ...result.value, isOwner: true, isMgr: mgr } });
+    res.status(201).render("partials/manageTask", {
+      task: { ...result.value, isOwner: true, isMgr: mgr },
+    });
     return;
   }
   res.status(201).json(result.value);
