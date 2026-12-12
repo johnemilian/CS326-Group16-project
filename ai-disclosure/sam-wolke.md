@@ -17,3 +17,7 @@ No AI was used in this sprint.
 ### Sprint 4
 
 No AI was used in this sprint.
+
+### Sprint 5
+
+No AI was used in this sprint.
