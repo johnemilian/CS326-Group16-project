@@ -56,6 +56,9 @@
 
         <button class="btn ml-auto bg-sky-700 text-sky-50 border-0" type="submit">Add task</button>
       </form>
+      <% if (tasks.length === 0) { %>
+        <p class="text-center">No tasks to view.</p>
+      <% } %>
       <ul class="flex flex-col gap-3 p-0 list-none" id="tasks">
         <% tasks.forEach((task) => { %>
           <%- include('partials/manageTask', { task }) %>
