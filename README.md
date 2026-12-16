@@ -68,6 +68,14 @@ This project is a website that would run on tablets inside the [Cape Abilities F
      systemctl start mongod
      ```
 
+1. Create admin account:
+
+   To create a seed account with username `admin` and password `tomatoes`:
+
+   ```bash
+   npm seed
+   ```
+
 1. Start the server:
 
    ```bash
