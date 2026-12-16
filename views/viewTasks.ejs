@@ -9,6 +9,9 @@
   <body>
     <%- include('partials/header') %>
     <main>
+      <% if (tasks.length === 0) { %>
+        <p class="text-center">No tasks to view.</p>
+      <% } %>
       <ul class="flex flex-col gap-3 p-0 list-none" id="tasks">
         <% tasks.forEach((task) => { %>
           <%- include('partials/viewTask', { task }) %>

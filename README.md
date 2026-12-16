@@ -6,6 +6,10 @@ This project is a website that would run on tablets inside the [Cape Abilities F
 
 ### Setup
 
+1. Verify prerequisites
+
+   Setup assumptions include having [Node.js](https://nodejs.org/en) and [NPM](https://www.npmjs.com/) installed.
+
 1. Clone the repository:
 
    ```bash
@@ -30,15 +34,6 @@ This project is a website that would run on tablets inside the [Cape Abilities F
    npm run build:css
    ```
 
-1. Start the database:
-
-   Start or otherwise make available a MongoDB instance, and set `MONGODB_URI` in `.env` to its connection string.
-   - **UMass COMPSCI 326 gantry development environment**: this is done by starting MongoDB with
-
-     ```bash
-     dc-up mongo
-     ```
-
 1. Set up environment variables:
 
    Create your `.env` file from the template:
@@ -49,12 +44,29 @@ This project is a website that would run on tablets inside the [Cape Abilities F
 
    Then open `.env` and set both variables. The server refuses to start if either one is missing.
 
-   | Variable         | What it is                                                                                                                                                          |
-   | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `MONGODB_URI`    | The MongoDB connection string. Change `group16` to name your own database.                                                                                          |
-   | `SESSION_SECRET` | The secret that signs the login session cookie. Use a long random string, generated with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+   | Variable         | What it is                                                                                                                                                                                                |
+   | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `MONGODB_URI`    | The MongoDB connection string. UMass CS326: only change `group16` to name your own database. Otherwise, other variables might also need to change depending on configuration (see link below).            |
+   | `SESSION_SECRET` | The secret that signs the login session cookie. Use a long (32+ bytes) random string, generated with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` or `openssl rand -hex 32` |
 
    `.env` is git-ignored. Never commit it.
+
+1. Start the database:
+
+   Start or otherwise make available a MongoDB instance, and set `MONGODB_URI` in `.env` to its connection string.
+   - **UMass COMPSCI 326 gantry development environment**: this is done by starting MongoDB with
+
+     ```bash
+     dc-up mongo
+     ```
+
+   - **Otherwise**: see the [MongoDB configuration documentation](https://www.mongodb.com/docs/manual/administration/self-managed-configuration-and-maintenance/) for assistance
+
+     On Linux, for example, it will be something like:
+
+     ```bash
+     systemctl start mongod
+     ```
 
 1. Start the server:
 
@@ -64,7 +76,7 @@ This project is a website that would run on tablets inside the [Cape Abilities F
 
    The server will open locally on <http://localhost:3000/>.
 
-   To stop the server run `ctrl + C` (^C) in the terminal.
+   To stop the server run <kbd>Ctrl</kbd>+<kbd>C</kbd> (^C) in the terminal.
 
 ### Development
 
@@ -89,7 +101,7 @@ For an introduction, start with some of the pages from the Core Concepts section
 
 [Jest](https://jestjs.io/) is used for unit testing. See the [docs](https://jestjs.io/docs/getting-started#running-from-command-line) for an introduction.
 
-Right now all tests check the service layer. They can be found in the `/__tests__` folder.
+Right now most of the tests check only the service layer. They can be found in the `/__tests__` folder.
 
 To run the full suite:
 
@@ -99,20 +111,68 @@ npm test
 
 # Features
 
+### Health Route
+
+`GET /health` answers with a small JSON status object, so you can check the app is alive without logging in:
+
+```json
+{ "status": "ok", "db": "connected", "uptime": 42 }
+```
+
+- `status` - `"ok"` when the app and database are both up, `"error"` otherwise
+- `db` - the MongoDB connection state: `connected`, `connecting`, `disconnecting` or `disconnected`
+- `uptime` - seconds since the server started
+
+It returns `200` when the database is connected and `503` when it is not. The route runs before the session middleware, so checking it never creates a session.
+
+### Authentication
+
+Users sign up at `GET /signup` and log in at `GET /login`. Both pages are plain forms that post to the same path and redirect to `/tasks` on success. Logging out is a `POST /logout` from the button in the header.
+
+- **Passwords** are hashed with [bcrypt](https://www.npmjs.com/package/bcrypt) (12 salt rounds) before they are saved. Only the hash (`passwordHash`) is stored, never the password itself.
+- **Sessions** use [express-session](https://www.npmjs.com/package/express-session) with [connect-mongo](https://www.npmjs.com/package/connect-mongo), so sessions are stored in the `sessions` collection in MongoDB and survive a server restart. The browser only holds a signed `sid` cookie (`HttpOnly`, `SameSite=Lax`, and `Secure` when `NODE_ENV=production`). The session id is regenerated on every login.
+- **Remember me** on the login form keeps the cookie for 30 days. Without it, the cookie is deleted when the browser closes.
+
+Each user has these fields:
+
+- Username - `text`, required, unique (case-insensitive)
+- Email - `text`, optional, unique
+- Password hash - `text`
+- Role - one of `farmer`, `manager`, `admin`
+
+### Roles and making an admin
+
+Every account created through the signup form is a `farmer`. The signup form has no role field, and the server ignores a `role` value even if someone adds one to the request.
+
+The only way to give someone the `manager` or `admin` role is the `set-role` script, run from the terminal by someone with access to the database:
+
+1. The person signs up normally through `/signup`.
+1. Run the script with their username and the new role:
+
+   ```bash
+   npm run set-role -- <username> admin
+   ```
+
+   For example, `npm run set-role -- ryan admin` prints `ryan is now admin.` Use `manager` or `farmer` in place of `admin` to set those roles.
+
+The script uses `MONGODB_URI` from `.env`. The new role takes effect on the user's next request, without logging out, because the role is read from the database on every request rather than stored in the cookie.
+
 ### Task List
 
-The list runs at `GET /tasks`, and acts as a to-do list for various tasks on the farm.
+The list runs at `GET /tasks` (mostly view-only task cards) and `GET /tasks/manage`, and acts as a to-do list for various tasks on the farm.
 
 Each task has the following information:
 
-- Title - `text`
+- Title - `text` (required)
 - Description - `text`
-- Station - `text`
+- Deadline - `date`
 - Assigner - `text`
 - Assignee - `text`
+- Station - `text`
 - Prerequisites - `text`
-- Priority Level - `boolean`
-- Deadline - `date`
+- Current Status - `text`
+- Priority Marker - `boolean`
+- Completed Marker - `boolean`
 
 Additionally, on the backend each task has an ID field.
 
@@ -121,11 +181,7 @@ New tasks are **created** at `POST /tasks`. When a user clicks the 'Add Task' bu
 ```json
 {
   "title": "text",
-  "description": "text",
-  "station": "text",
-  "assigner": "text",
-  "assignee": "text",
-  "prerequisites": "text",
+  // [...]
   "deadline": "date"
 }
 ```
@@ -194,6 +250,8 @@ One design decision was allowing anonymous users to view task cards (whereas tas
 
 # Sprint 3 Changes
 
+See above section **Unit tests** in addition to the following:
+
 ### MongoDB
 
 Our database was updated to MongoDB in Sprint 2. The repository layer (`/repositories/tasksRepository.js`) fully interfaces with the database. All five task routes eventually interact with one of the database methods:
@@ -203,14 +261,6 @@ Our database was updated to MongoDB in Sprint 2. The repository layer (`/reposit
 - `PUT /tasks/:id` - updates an existing task (`updateById(id, data)`)
 - `DELETE /tasks/:id` - removes an existing task (`removeById(id)`)
 - `PATCH /tasks/:id/priority` - toggles priority on an existing task (`updateById(id, data)`)
-
-### Tests
-
-Currently, the service layer has a test suite, contained in the file `/__tests__/tasksService.test.js`. These tests can be run with:
-
-```bash
-npm run test
-```
 
 ### HTMX
 
@@ -230,51 +280,7 @@ The app received a visual overhaul using tailwind. This primarily altered the ap
 
 # Sprint 4 Changes
 
-### Health Route
-
-`GET /health` answers with a small JSON status object, so you can check the app is alive without logging in:
-
-```json
-{ "status": "ok", "db": "connected", "uptime": 42 }
-```
-
-- `status` - `"ok"` when the app and database are both up, `"error"` otherwise
-- `db` - the MongoDB connection state: `connected`, `connecting`, `disconnecting` or `disconnected`
-- `uptime` - seconds since the server started
-
-It returns `200` when the database is connected and `503` when it is not. The route runs before the session middleware, so checking it never creates a session.
-
-### Authentication
-
-Users sign up at `GET /signup` and log in at `GET /login`. Both pages are plain forms that post to the same path and redirect to `/tasks` on success. Logging out is a `POST /logout` from the button in the header.
-
-- **Passwords** are hashed with [bcrypt](https://www.npmjs.com/package/bcrypt) (12 salt rounds) before they are saved. Only the hash (`passwordHash`) is stored, never the password itself.
-- **Sessions** use [express-session](https://www.npmjs.com/package/express-session) with [connect-mongo](https://www.npmjs.com/package/connect-mongo), so sessions are stored in the `sessions` collection in MongoDB and survive a server restart. The browser only holds a signed `sid` cookie (`HttpOnly`, `SameSite=Lax`, and `Secure` when `NODE_ENV=production`). The session id is regenerated on every login.
-- **Remember me** on the login form keeps the cookie for 30 days. Without it, the cookie is deleted when the browser closes.
-
-Each user has these fields:
-
-- Username - `text`, required, unique (case-insensitive)
-- Email - `text`, optional, unique
-- Password hash - `text`
-- Role - one of `farmer`, `manager`, `admin`
-
-### Roles and making an admin
-
-Every account created through the signup form is a `farmer`. The signup form has no role field, and the server ignores a `role` value even if someone adds one to the request.
-
-The only way to give someone the `manager` or `admin` role is the `set-role` script, run from the terminal by someone with access to the database:
-
-1. The person signs up normally through `/signup`.
-1. Run the script with their username and the new role:
-
-   ```bash
-   npm run set-role -- <username> admin
-   ```
-
-   For example, `npm run set-role -- ryan admin` prints `ryan is now admin.` Use `manager` or `farmer` in place of `admin` to set those roles.
-
-The script uses `MONGODB_URI` from `.env`. The new role takes effect on the user's next request, without logging out, because the role is read from the database on every request rather than stored in the cookie.
+See above sections **Health Route**, **Authentication**, and **Roles and making an admin** in addition to the following:
 
 ### Authorization
 
@@ -294,7 +300,11 @@ To test the rule with two accounts:
 1. Still as B, try to change A's task directly. In the browser console on `/tasks/manage`, run the line below with the id of A's task (Inspect the task card and copy its `data-id`). Expect `403`, and after a reload the task is unchanged. Do the same with `method: "DELETE"` and expect `403`.
 
    ```js
-   fetch("/tasks/<A's task id>", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "changed by B" }) }).then((r) => console.log(r.status));
+   fetch("/tasks/<A's task id>", {
+     method: "PUT",
+     headers: { "Content-Type": "application/json" },
+     body: JSON.stringify({ title: "changed by B" }),
+   }).then((r) => console.log(r.status));
    ```
 
 1. Make B an admin with `npm run set-role -- <B's username> admin`, then run the same `PUT` again. It now returns `200` and the title changes.
